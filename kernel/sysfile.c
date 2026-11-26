@@ -15,6 +15,8 @@
 #include "sleeplock.h"
 #include "file.h"
 #include "fcntl.h"
+#include "buf.h"        // 추가 — bread 가 돌려주는 struct buf
+#include "fsinfo.h"     // 추가
 
 // Fetch the nth word-sized system call argument as a file descriptor
 // and return both the descriptor and the corresponding struct file.
@@ -527,4 +529,56 @@ sys_pipe(void)
     return -1;
   }
   return 0;
+}
+// kernel/sysfile.c  — 파일 맨 아래에 추가
+
+// ip 의 정보와 데이터 블록 번호 목록을 *fi 에 채운다. ip 는 잠겨 있어야 한다.
+static void
+fill_fsinfo(struct inode *ip, struct fsinfo *fi)
+{
+  memset(fi, 0, sizeof(*fi));
+  fi->inum = ip->inum;
+  fi->type = ip->type;
+  fi->nlink = ip->nlink;
+  fi->size = ip->size;
+
+  // 직접 블록 addrs[0] ~ addrs[NDIRECT - 1] — 0 이 아닌 번호만 차례로 모은다
+  for (int i = 0; i < NDIRECT; i++)
+    if (ip->addrs[i])
+      fi->blocks[fi->nblocks++] = ip->addrs[i];
+
+  // 간접 블록 addrs[NDIRECT] — 블록 번호 256개가 든 블록
+  fi->indirect = ip->addrs[NDIRECT];
+  if (fi->indirect) {
+    struct buf *bp = bread(ip->dev, fi->indirect);
+    uint *a = (uint *)bp->data;          // 간접 블록 = uint 256개짜리 배열
+    for (int j = 0; j < NINDIRECT; j++)
+      if (a[j])
+        fi->blocks[fi->nblocks++] = a[j];
+    brelse(bp);
+  }
+}
+
+// int fsdump(int fd, struct fsinfo *info)
+uint64
+sys_fsdump(void)
+{
+  struct file *f;
+  uint64 addr;
+  int r = -1;
+
+  argaddr(1, &addr);                     // 1번째 인자 = 사용자 쪽 struct fsinfo 의 주소
+  if (argfd(0, 0, &f) < 0 || f->type != FD_INODE)
+    return -1;                           // 0번째 인자 = 열린 파일의 fd
+  struct fsinfo *fi = kalloc();          // 1 KB 가 넘어 커널 스택 대신 페이지 하나를 빌린다
+  if (fi == 0)
+    return -1;
+  ilock(f->ip);                          // inode 를 읽는 동안 잠근다
+  fill_fsinfo(f->ip, fi);
+  iunlock(f->ip);
+  struct proc *p = myproc();
+  if (copyout(p->pagetable, p->sz, addr, (char *)fi, sizeof(*fi)) >= 0)
+    r = 0;                               // 사용자 메모리로 복사
+  kfree(fi);                             // 빌린 페이지를 돌려준다
+  return r;
 }

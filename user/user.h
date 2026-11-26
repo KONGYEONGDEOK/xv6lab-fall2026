@@ -25,6 +25,8 @@ char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
 int sync(void);
+struct fsinfo;
+int fsdump(int, struct fsinfo *);
 
 // ulib.c
 int stat(const char *, struct stat *);
