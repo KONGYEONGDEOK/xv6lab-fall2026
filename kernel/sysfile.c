@@ -582,3 +582,36 @@ sys_fsdump(void)
   kfree(fi);                             // 빌린 페이지를 돌려준다
   return r;
 }
+
+// kernel/sysfile.c  — sys_fsdump 아래에 추가
+
+// int get_fragmentation(int fd)
+// 파일의 블록이 몇 조각(연속 구간)으로 나뉘어 있는지 돌려준다.
+// 블록이 없으면 0, 모두 이어져 있으면 1.
+uint64
+sys_get_fragmentation(void)
+{
+  struct file *f;
+
+  if (argfd(0, 0, &f) < 0 || f->type != FD_INODE)
+    return -1;
+  struct fsinfo *fi = kalloc();
+  if (fi == 0)
+    return -1;
+  ilock(f->ip);
+  fill_fsinfo(f->ip, fi);                // 실습 0 의 함수로 블록 번호 목록을 받는다
+  iunlock(f->ip);
+
+  int frags = 0;
+  for (int i = 0; i < fi->nblocks; i++) {
+    // TODO ①  새 조각이 시작되는 블록이면 frags 를 하나 늘린다.
+    //          - 첫 블록(i == 0)은 언제나 새 조각
+    //          - 그 밖에는 앞 블록 번호 + 1 이 아니면 새 조각
+    if (i == 0)
+      frags++;
+    else if ( fi -> blocks[i]  != fi -> blocks[i-1]+1 )
+      frags++;
+  }
+  kfree(fi);
+  return frags;
+}

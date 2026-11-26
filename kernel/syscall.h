@@ -22,3 +22,4 @@
 #define SYS_close  21
 #define SYS_sync   22
 #define SYS_fsdump 23                         // 추가
+#define SYS_get_fragmentation 24              // 추가
