@@ -159,6 +159,9 @@ filewrite(struct file *f, uint64 addr, int n)
 
       begin_op();
       ilock(f->ip);
+      // 프로젝트: 첫 write 크기. 3KB 씩 나눈 n1 이 아니라 사용자가 부른 n 을 쓴다.
+      if (i == 0 && f->ip->firstwrite == 0)
+        f->ip->firstwrite = n;
       if ((r = writei(f->ip, 1, addr + i, f->off, n1)) > 0)
         f->off += r;
       iunlock(f->ip);

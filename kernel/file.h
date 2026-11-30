@@ -27,6 +27,11 @@ struct inode {
   short nlink;
   uint size;
   uint addrs[NDIRECT + 1];
+
+  // 프로젝트: 첫 블록을 할당할 때 쓰는 정보. 메모리에만 있고 디스크 inode 는 그대로다.
+  short ext;      // 확장자 번호  1 .txt  2 .log  3 .dat  4 .tmp  0 그 밖
+  short dir;      // 폴더 번호    1 /tmp  2 /doc  3 /log  4 /dat  0 그 밖
+  int firstwrite; // 첫 write 크기(바이트). 아직 안 썼으면 0
 };
 
 // map major device number to device functions.

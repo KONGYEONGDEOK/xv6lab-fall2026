@@ -17,3 +17,6 @@ cscope.*
 compile_commands.json
 .vscode/
 .cache/
+
+# 프로젝트: trace-xv6.py 실행 결과 (fs-alloc-ml/data/trace 에서 관리)
+traces/

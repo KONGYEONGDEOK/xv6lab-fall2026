@@ -88,6 +88,12 @@ ifneq ($(shell $(CC) -dumpspecs 2>/dev/null | grep -e '[^f]nopie'),)
 CFLAGS += -fno-pie -nopie
 endif
 
+# 프로젝트: make qemu TRACE=1 이면 첫 블록 할당 때 FIRST 줄을 출력한다.
+# 옵션을 바꾸면 make clean 후 다시 빌드한다.
+ifeq ($(TRACE),1)
+CFLAGS += -DTRACE
+endif
+
 LDFLAGS = -z max-page-size=4096
 
 $K/kernel: $(OBJS) $K/kernel.ld
@@ -152,6 +158,7 @@ UPROGS=\
 	$U/_sync\
     $U/_fsdump\
     $U/_fragtest\
+    $U/_workload\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

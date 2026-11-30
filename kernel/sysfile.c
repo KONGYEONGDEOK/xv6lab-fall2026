@@ -257,6 +257,43 @@ bad:
   return -1;
 }
 
+// 프로젝트: 경로에서 확장자 번호와 폴더 번호를 구한다.
+// 확장자 1 .txt  2 .log  3 .dat  4 .tmp  0 그 밖
+// 폴더   1 /tmp  2 /doc  3 /log  4 /dat  0 그 밖 (파일 바로 위 폴더 이름으로 본다)
+static void
+pathcode(char *path, short *ext, short *dir)
+{
+  char *last = path;   // 마지막 이름의 시작 ("/tmp/f01.tmp" 이면 "f01.tmp")
+  char *prev = 0;      // 그 앞 이름의 시작   (                     "tmp/f01.tmp")
+  char *dot = 0;
+
+  for (char *s = path; *s; s++) {
+    if (*s == '/' && s[1] != '\0') {
+      prev = last;
+      last = s + 1;
+    }
+  }
+  for (char *s = last; *s; s++)
+    if (*s == '.')
+      dot = s;
+
+  *ext = 0;
+  if (dot) {
+    if (strncmp(dot, ".txt", 5) == 0) *ext = 1;
+    else if (strncmp(dot, ".log", 5) == 0) *ext = 2;
+    else if (strncmp(dot, ".dat", 5) == 0) *ext = 3;
+    else if (strncmp(dot, ".tmp", 5) == 0) *ext = 4;
+  }
+
+  *dir = 0;
+  if (prev) {
+    if (strncmp(prev, "tmp/", 4) == 0) *dir = 1;
+    else if (strncmp(prev, "doc/", 4) == 0) *dir = 2;
+    else if (strncmp(prev, "log/", 4) == 0) *dir = 3;
+    else if (strncmp(prev, "dat/", 4) == 0) *dir = 4;
+  }
+}
+
 static struct inode *
 create(char *path, short type, short major, short minor)
 {
@@ -298,6 +335,8 @@ create(char *path, short type, short major, short minor)
   ip->minor = minor;
   ip->nlink = 1;
   iupdate(ip);
+  if (type == T_FILE)                      // 프로젝트: 새 파일의 확장자, 폴더 번호
+    pathcode(path, &ip->ext, &ip->dir);
 
   if (type == T_DIR) { // Create . and .. entries.
     // No ip->nlink++ for ".": avoid cyclic ref count.

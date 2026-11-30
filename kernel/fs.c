@@ -309,6 +309,9 @@ iget(uint dev, uint inum)
   ip->inum = inum;
   ip->ref = 1;
   ip->valid = 0;
+  ip->ext = 0;          // 프로젝트: 다른 파일이 쓰던 칸이므로 비운다
+  ip->dir = 0;
+  ip->firstwrite = 0;
   release(&itable.lock);
 
   return ip;
@@ -474,6 +477,12 @@ bmap(struct inode *ip, uint bn)
       if (addr == 0)
         return 0;
       ip->addrs[bn] = addr;
+#ifdef TRACE
+      // 프로젝트 1단계: 일반 파일의 첫 블록 = k 를 정하는 순간. 디렉터리는 뺀다.
+      // FIRST inode 확장자 폴더 첫write(바이트)
+      if (bn == 0 && ip->type == T_FILE)
+        printk("FIRST %d %d %d %d\n", ip->inum, ip->ext, ip->dir, ip->firstwrite);
+#endif
     }
     return addr;
   }
